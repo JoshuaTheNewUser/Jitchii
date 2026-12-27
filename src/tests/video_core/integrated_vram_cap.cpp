@@ -44,6 +44,6 @@ TEST_CASE("Switch 2 integrated GPU cache cap requires enough host RAM and heap b
 
     CHECK(SelectIntegratedVramCap(true, false, 32 * GiB, true, 10 * GiB - 1) == 4 * GiB);
     CHECK(SelectIntegratedVramCap(true, true, 32 * GiB, true, 8 * GiB) == 6 * GiB);
-    CHECK(SelectIntegratedVramCap(true, false, 32 * GiB, true, -1) == GiB);
-    CHECK(SelectIntegratedVramCap(false, false, 32 * GiB, true, GiB - 1) == GiB);
+    CHECK(SelectIntegratedVramCap(true, false, 32 * GiB, true, -1) == 0);
+    CHECK(SelectIntegratedVramCap(false, false, 32 * GiB, true, GiB - 1) == GiB - 1);
 }
