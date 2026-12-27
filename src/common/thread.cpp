@@ -1863,8 +1863,6 @@ bool ArmWaitableTimer(HANDLE timer, const LARGE_INTEGER& due) noexcept {
     return SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
 }
 } // namespace
-#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
-#endif
 
 Event::~Event() {
     if (sleep_wake) {
