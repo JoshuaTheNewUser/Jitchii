@@ -170,6 +170,20 @@ bool IsBelowSwitch2RamMinimum(HostRam ram) {
 ProcessMemoryUsage GetProcessMemoryUsage() {
     ProcessMemoryUsage usage{};
 #ifdef _WIN32
+#ifdef ENABLE_WIN7_COMPAT
+    // PROCESS_MEMORY_COUNTERS_EX2 was added in Windows 10 1809. The older
+    // EX structure is sufficient for commit and working-set reporting on Win7.
+    PROCESS_MEMORY_COUNTERS_EX counters{};
+    counters.cb = sizeof(counters);
+    if (GetProcessMemoryInfo(GetCurrentProcess(),
+                             reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),
+                             sizeof(counters))) {
+        usage.commit = counters.PrivateUsage;
+        usage.working_set = counters.WorkingSetSize;
+        // Windows 7 cannot report the private working-set subset through EX.
+        usage.private_working_set = 0;
+    }
+#else
     PROCESS_MEMORY_COUNTERS_EX2 counters{};
     counters.cb = sizeof(counters);
     if (GetProcessMemoryInfo(GetCurrentProcess(),
@@ -179,6 +193,7 @@ ProcessMemoryUsage GetProcessMemoryUsage() {
         usage.working_set = counters.WorkingSetSize;
         usage.private_working_set = counters.PrivateWorkingSetSize;
     }
+#endif
     PERFORMANCE_INFORMATION performance{};
     performance.cb = sizeof(performance);
     if (GetPerformanceInfo(&performance, sizeof(performance))) {
