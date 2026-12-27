@@ -63,6 +63,23 @@ jobs:
             -DLICHII_USE_BUNDLED_SDL3=ON `
             -DLICHII_USE_BUNDLED_FFMPEG=ON
 
+      - name: Verify Windows 7 dependency patches
+        shell: pwsh
+        run: |
+          $httplib = ".cache/cpm/httplib/v0.46.0/httplib.h"
+          if (-not (Test-Path $httplib)) {
+            throw "Bundled cpp-httplib header was not found after configure"
+          }
+          $source = Get-Content $httplib -Raw
+          if ($source -match "doesn't support Windows 8 or lower") {
+            throw "cpp-httplib Windows 7 compatibility patch was not applied"
+          }
+          foreach ($api in @("CreateFileW", "CreateFileMappingW", "MapViewOfFile")) {
+            if ($source -notmatch $api) {
+              throw "Expected Windows 7 fallback API $api is missing"
+            }
+          }
+
       - name: Build CLI
         run: cmake --build build --config Release --target lichii-cmd --parallel
 
