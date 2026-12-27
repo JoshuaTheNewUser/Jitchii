@@ -24,6 +24,33 @@ jobs:
         with:
           arch: x64
 
+      - name: Install Vulkan SDK shader tools
+        shell: pwsh
+        run: |
+          $version = "1.4.341.0"
+          $sdkRoot = "C:\VulkanSDK\$version"
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $expectedHash = "5072AC63F0B00BC8C132BC0052BAC0456F61983BD9D5DD50F614E190472DB875"
+          $actualHash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actualHash -ne $expectedHash) {
+            throw "Vulkan SDK installer SHA256 mismatch: $actualHash"
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList @(
+            "install", "--accept-licenses", "--default-answer",
+            "--confirm-command", "--root=$sdkRoot"
+          ) -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Vulkan SDK installer failed with exit code $($process.ExitCode)"
+          }
+          $glslang = Join-Path $sdkRoot "Bin\glslangValidator.exe"
+          if (-not (Test-Path $glslang)) {
+            throw "glslangValidator.exe was not installed at $glslang"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $sdkRoot "Bin")
+          Add-Content -Path $env:GITHUB_ENV -Value "VULKAN_SDK=$sdkRoot"
+
       - name: Configure
         shell: pwsh
         run: |
