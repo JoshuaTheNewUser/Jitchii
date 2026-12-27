@@ -8,45 +8,67 @@ baselines. Keep the current implementation on Windows 8 and newer, but
 use the desktop Win32 file and mapping APIs on Windows 7.
 
 ---
- httplib.h | 4 hunks
- 1 file changed
+ httplib.h | 20 +++++++++++++++++---
+ 1 file changed, 17 insertions(+), 3 deletions(-)
 
 diff --git a/httplib.h b/httplib.h
+index 0000000..0000000 100644
 --- a/httplib.h
 +++ b/httplib.h
-@@ -1,6 +0,0 @@
+@@ -11,13 +11,6 @@
+ #define CPPHTTPLIB_VERSION "0.46.0"
+ #define CPPHTTPLIB_VERSION_NUM "0x002e00"
+ 
 -#ifdef _WIN32
 -#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0A00
--#error                                                                         \\
+-#error                                                                         \
 -    "cpp-httplib doesn't support Windows 8 or lower. Please use Windows 10 or later."
 -#endif
 -#endif
-@@ -1,3 +1,7 @@
--  hFile_ =
--      ::CreateFile2(wpath.c_str(), GENERIC_READ,
--                    FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, NULL);
+-
+ /*
+  * Configuration
+  */
+@@ -5360,10 +5354,16 @@ inline bool mmap::open(const char *path) {
+   auto wpath = u8string_to_wstring(path);
+   if (wpath.empty()) { return false; }
+ 
 +#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
 +  hFile_ = ::CreateFileW(wpath.c_str(), GENERIC_READ,
 +                         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
 +                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 +#else
-+  hFile_ = ::CreateFile2(wpath.c_str(), GENERIC_READ,
-+                         FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, NULL);
+   hFile_ =
+       ::CreateFile2(wpath.c_str(), GENERIC_READ,
+                     FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, NULL);
 +#endif
-@@ -1,2 +1,5 @@
--  hMapping_ =
--      ::CreateFileMappingFromApp(hFile_, NULL, PAGE_READONLY, size_, NULL);
+ 
+   if (hFile_ == INVALID_HANDLE_VALUE) { return false; }
+ 
+@@ -5380,7 +5380,11 @@ inline bool mmap::open(const char *path) {
+   }
+   size_ = static_cast<size_t>(size.QuadPart);
+ 
 +#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
 +  hMapping_ = ::CreateFileMappingW(hFile_, nullptr, PAGE_READONLY, 0, 0, nullptr);
 +#else
-+  hMapping_ = ::CreateFileMappingFromApp(hFile_, NULL, PAGE_READONLY, size_, NULL);
+   hMapping_ =
+       ::CreateFileMappingFromApp(hFile_, NULL, PAGE_READONLY, size_, NULL);
 +#endif
-@@ -1 +1,5 @@
--  addr_ = ::MapViewOfFileFromApp(hMapping_, FILE_MAP_READ, 0, 0);
+ 
+   // Special treatment for an empty file...
+   if (hMapping_ == NULL && size_ == 0) {
+@@ -5394,7 +5398,11 @@ inline bool mmap::open(const char *path) {
+     return false;
+   }
+ 
 +#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
 +  addr_ = ::MapViewOfFile(hMapping_, FILE_MAP_READ, 0, 0, 0);
 +#else
-+  addr_ = ::MapViewOfFileFromApp(hMapping_, FILE_MAP_READ, 0, 0);
+   addr_ = ::MapViewOfFileFromApp(hMapping_, FILE_MAP_READ, 0, 0);
 +#endif
+ 
+   if (addr_ == nullptr) {
+     close();
 -- 
 2.51.2
