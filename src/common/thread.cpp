@@ -1848,6 +1848,24 @@ bool Event::SpinFor(const std::chrono::nanoseconds time) {
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
 
+namespace {
+bool ArmWaitableTimer(HANDLE timer, const LARGE_INTEGER& due) noexcept {
+    // SetWaitableTimerEx was added after Windows 7. Resolve it at runtime and
+    // fall back to the original API when running on Windows 7.
+    using SetWaitableTimerExFn =
+        BOOL(WINAPI*)(HANDLE, const LARGE_INTEGER*, LONG, PTIMERAPCROUTINE, LPVOID, PVOID, ULONG);
+    static const auto set_waitable_timer_ex =
+        reinterpret_cast<SetWaitableTimerExFn>(
+            GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetWaitableTimerEx"));
+    if (set_waitable_timer_ex) {
+        return set_waitable_timer_ex(timer, &due, 0, nullptr, nullptr, nullptr, 0);
+    }
+    return SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
+}
+} // namespace
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+
 Event::~Event() {
     if (sleep_wake) {
         CloseHandle(sleep_wake);
@@ -1894,7 +1912,7 @@ bool Event::SleepFor(const std::chrono::nanoseconds time) {
         LARGE_INTEGER due{};
         due.QuadPart = -std::chrono::ceil<TimerTicks>(remaining).count();
         if (!sleep_wake || !timer.handle ||
-            !SetWaitableTimerEx(timer.handle, &due, 0, nullptr, nullptr, nullptr, 0)) {
+            !ArmWaitableTimer(timer.handle, due)) {
             condvar.wait_until(lk, deadline, [this] { return is_set.load(); });
             continue;
         }

@@ -144,7 +144,7 @@ static void GetFuncAddress(Common::DynamicLibrary& dll, const char* name, T& pfn
     // These APIs are optional on older Windows versions. The caller checks the
     // complete set and disables host fastmem when any of them is unavailable.
     pfn = nullptr;
-    dll.GetSymbol(name, &pfn);
+    (void)dll.GetSymbol(name, &pfn);
 }
 
 namespace {
