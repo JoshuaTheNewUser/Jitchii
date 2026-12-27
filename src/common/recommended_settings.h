@@ -21,10 +21,9 @@ void ForEachRecommendedSetting(Values& settings, Func&& func) {
     };
 
     // Graphics > Advanced
-    // Reduce internal rendering cost for integrated and entry-level GPUs. This is a
-    // conservative 75% scale rather than an extreme half-resolution default.
-    entry(settings.resolution_setup, ResolutionSetup::Res3_4X);
-    entry(settings.max_anisotropy, AnisotropyMode::Default);
+    // Half-resolution rendering substantially reduces pixel shading and render-target bandwidth
+    // on integrated and entry-level GPUs. Users can raise this per game if image quality matters.
+    entry(settings.resolution_setup, ResolutionSetup::Res1_2X);
     entry(settings.gpu_accuracy, GpuAccuracy::Low);
     entry(settings.dma_accuracy, DmaAccuracy::Default);
     entry(settings.gpu_fence_behavior, GpuFenceBehavior::Default);
