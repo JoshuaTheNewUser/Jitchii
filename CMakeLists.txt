@@ -103,6 +103,10 @@ endif()
 
 # qt stuff
 option(ENABLE_QT "Enable the Qt frontend" ${_LICHII_WIN7_DEFAULT_QT})
+if (WIN32 AND ENABLE_WIN7_COMPAT AND ENABLE_QT)
+    message(FATAL_ERROR
+        "The Qt 6 frontend does not support Windows 7. Use -DENABLE_QT=OFF for the SDL3 CLI frontend, or port the frontend to a Windows 7-capable Qt release.")
+endif()
 option(ENABLE_QT_TRANSLATION "Enable translations for the Qt frontend" OFF)
 option(ENABLE_UPDATE_CHECKER "Enable update checker (for Qt and Android)" OFF)
 set(LICHII_BUILD_TAG "" CACHE STRING "Published build-N release tag, or nightly for the nightly channel; empty for local builds")
