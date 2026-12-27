@@ -1,4 +1,6 @@
+#if defined(__GNUC__) && !defined(_MSC_VER)
 #pragma GCC diagnostic ignored "-Wshadow"
+#endif
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Encoding reference: Mesa NAK sm70_encode.rs (MIT), Copyright 2022 Collabora, Ltd.
@@ -1314,7 +1316,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             emit(0x38e8000000070000ULL | 254 | (u64{255} << 8) | (u64{0x7f} << 20));
             emit(0x38f0000000070000ULL | (u64{239} << 8) | (u64{0x7f} << 20));
             predicate_lut(lut, slot(insn.Bits(87, 4)), slot(insn.Bits(77, 4)), slot(insn.Bits(68, 4)), 6 - target);
-            emit(0x38e8000000070000ULL | 239 | (u64{239} << 8) | (u64{1U << (6 - target)} << 20));
+            emit(0x38e8000000070000ULL | 239 | (u64{239} << 8) | (u64{1} << (6 - target + 20)));
             emit(0x38f0000000070000ULL | (u64{254} << 8) | (u64{0x7f} << 20));
             break;
         }
