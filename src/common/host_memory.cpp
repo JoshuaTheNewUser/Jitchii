@@ -141,9 +141,10 @@ using PFN_UnmapViewOfFile2 = BOOL(WINAPI*)(_In_ HANDLE Process, _In_ PVOID BaseA
 
 template <typename T>
 static void GetFuncAddress(Common::DynamicLibrary& dll, const char* name, T& pfn) {
-    if (!dll.GetSymbol(name, &pfn)) {
-        LOG_CRITICAL(HW_Memory, "Failed to load {}", name);
-    }
+    // These APIs are optional on older Windows versions. The caller checks the
+    // complete set and disables host fastmem when any of them is unavailable.
+    pfn = nullptr;
+    dll.GetSymbol(name, &pfn);
 }
 
 namespace {
@@ -454,7 +455,7 @@ public:
             }
         }
         if (!kernelbase_dll.IsOpen()) {
-            LOG_CRITICAL(HW_Memory, "Failed to load Kernelbase.dll");
+            LOG_WARNING(HW_Memory, "Kernelbase.dll is unavailable; continuing without host fastmem");
             return false;
         }
         GetFuncAddress(kernelbase_dll, "CreateFileMapping2", pfn_CreateFileMapping2);
