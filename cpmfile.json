@@ -125,7 +125,8 @@
             "HTTPLIB_DISABLE_MACOSX_AUTOMATIC_ROOT_CERTIFICATES ON"
         ],
         "patches": [
-            "0001-mingw.patch"
+            "0001-mingw.patch",
+            "0002-win7-file-mapping.patch"
         ],
         "repo": "yhirose/cpp-httplib",
         "version": "v0.46.0"
