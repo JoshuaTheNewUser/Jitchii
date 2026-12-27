@@ -82,7 +82,7 @@ endif()
 
 # Windows 7 SP1 compatibility mode. This selects the Win32 API baseline and
 # conservative frontend/audio defaults; it does not downgrade the Vulkan renderer.
-option(ENABLE_WIN7_COMPAT "Target the Windows 7 SP1 Win32 API baseline" ON)
+option(ENABLE_WIN7_COMPAT "Target the Windows 7 SP1 Win32 API baseline" OFF)
 if (WIN32 AND ENABLE_WIN7_COMPAT)
     set(_LICHII_WIN7_DEFAULT_QT OFF)
     set(_LICHII_WIN7_DEFAULT_CUBEB OFF)
