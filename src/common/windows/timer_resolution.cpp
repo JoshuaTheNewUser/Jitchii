@@ -63,16 +63,27 @@ TimerResolution GetTimerResolution() {
 }
 
 void SetHighQoS() {
-    // https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service
-    static auto pf = (decltype(&SetProcessInformation))(void*)GetProcAddress(GetModuleHandle(TEXT("Kernel32.dll")), "SetProcessInformation");
-    if (pf) {
-        PROCESS_POWER_THROTTLING_STATE PowerThrottling{
-            .Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-            .ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
-            .StateMask = 0,
-        };
-        pf(GetCurrentProcess(), ProcessPowerThrottling, &PowerThrottling, sizeof(PROCESS_POWER_THROTTLING_STATE)); // Windows 7+
+    // SetProcessInformation is not declared by the Windows 7 SDK. Resolve it at
+    // runtime and use its stable Win32 ABI so the binary has no hard import.
+    // PROCESS_POWER_THROTTLING was added after Windows 7; keep this optimization
+    // optional and silently skip it when the API is unavailable.
+    using SetProcessInformationFn = BOOL(WINAPI*)(HANDLE, DWORD, LPVOID, DWORD);
+    static const auto set_process_information =
+        reinterpret_cast<SetProcessInformationFn>(
+            GetProcAddress(GetModuleHandleW(L"Kernel32.dll"), "SetProcessInformation"));
+    if (set_process_information == nullptr) {
+        return;
     }
+
+    PROCESS_POWER_THROTTLING_STATE power_throttling{
+        .Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        .ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
+                       PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
+        .StateMask = 0,
+    };
+    constexpr DWORD process_power_throttling_class = 4;
+    set_process_information(GetCurrentProcess(), process_power_throttling_class,
+                            &power_throttling, sizeof(power_throttling));
 }
 
 } // Anonymous namespace
