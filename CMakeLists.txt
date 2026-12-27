@@ -93,7 +93,7 @@ if (WIN32 AND ENABLE_WIN7_COMPAT)
     )
     # These are standard Windows 7 import libraries. Do not add OneCore or
     # api-ms-win-core umbrella libraries: they are not Windows 7 link targets.
-    add_link_libraries(kernel32 user32 shell32 advapi32 bcrypt)
+    link_libraries(kernel32 user32 shell32 advapi32 bcrypt)
     message(STATUS "Windows 7 SP1 compatibility enabled; Vulkan remains available")
     message(STATUS "This tree currently uses SDL3 (not SDL2); the SDL2 frontend requested for Win7 is not implemented.")
 else()
@@ -622,8 +622,12 @@ if (APPLE)
         list(APPEND PLATFORM_LIBRARIES ${${fw}_LIBRARY})
     endforeach()
 elseif (WIN32)
-    # Target Windows 10
-    add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    # Keep the selected Windows API baseline consistent with ENABLE_WIN7_COMPAT.
+    if (ENABLE_WIN7_COMPAT)
+        add_compile_definitions(_WIN32_WINNT=0x0601 WINVER=0x0601 NTDDI_VERSION=0x06010000)
+    else()
+        add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    endif()
     set(PLATFORM_LIBRARIES ${PLATFORM_LIBRARIES} winmm iphlpapi ws2_32 wlanapi)
     if (MINGW)
         # PSAPI is the Process Status API
