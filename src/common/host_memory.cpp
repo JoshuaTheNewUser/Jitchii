@@ -141,9 +141,10 @@ using PFN_UnmapViewOfFile2 = BOOL(WINAPI*)(_In_ HANDLE Process, _In_ PVOID BaseA
 
 template <typename T>
 static void GetFuncAddress(Common::DynamicLibrary& dll, const char* name, T& pfn) {
-    if (!dll.GetSymbol(name, &pfn)) {
-        LOG_CRITICAL(HW_Memory, "Failed to load {}", name);
-    }
+    // These APIs are optional on older Windows versions. The caller checks the
+    // complete set and disables host fastmem when any of them is unavailable.
+    pfn = nullptr;
+    (void)dll.GetSymbol(name, &pfn);
 }
 
 namespace {
@@ -454,7 +455,7 @@ public:
             }
         }
         if (!kernelbase_dll.IsOpen()) {
-            LOG_CRITICAL(HW_Memory, "Failed to load Kernelbase.dll");
+            LOG_WARNING(HW_Memory, "Kernelbase.dll is unavailable; continuing without host fastmem");
             return false;
         }
         GetFuncAddress(kernelbase_dll, "CreateFileMapping2", pfn_CreateFileMapping2);
@@ -463,7 +464,10 @@ public:
         GetFuncAddress(kernelbase_dll, "UnmapViewOfFile2", pfn_UnmapViewOfFile2);
 
         if (!pfn_CreateFileMapping2 || !pfn_VirtualAlloc2 || !pfn_MapViewOfFile3 || !pfn_UnmapViewOfFile2) {
-            LOG_CRITICAL(HW_Memory, "Failed to find functions for virtual allocs");
+            // Windows 7 does not provide the placeholder-memory APIs above. Host fastmem
+            // is optional, so fail this optimization cleanly and let the caller use its
+            // non-fastmem memory path rather than treating the OS as fatally broken.
+            LOG_WARNING(HW_Memory, "Host fastmem APIs are unavailable; continuing without host fastmem");
             return false;
         }
 

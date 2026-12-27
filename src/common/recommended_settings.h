@@ -21,6 +21,9 @@ void ForEachRecommendedSetting(Values& settings, Func&& func) {
     };
 
     // Graphics > Advanced
+    // Half-resolution rendering substantially reduces pixel shading and render-target bandwidth
+    // on integrated and entry-level GPUs. Users can raise this per game if image quality matters.
+    entry(settings.resolution_setup, ResolutionSetup::Res1_2X);
     entry(settings.gpu_accuracy, GpuAccuracy::Low);
     entry(settings.dma_accuracy, DmaAccuracy::Default);
     entry(settings.gpu_fence_behavior, GpuFenceBehavior::Default);
@@ -38,6 +41,10 @@ void ForEachRecommendedSetting(Values& settings, Func&& func) {
     entry(settings.native_async_draws, NativeAsyncDraws::Bounded);
     entry(settings.native_pipeline_wait_ms, 8);
     entry(settings.precache_shaders, PrecacheShaders::Off);
+    // Do not spend CPU time and RAM building every cached pipeline before the game needs it.
+    // The disk and driver caches still retain pipelines that the game actually uses.
+    entry(settings.build_all_cached_shaders, false);
+    entry(settings.enable_compute_pipelines, false);
     entry(settings.use_video_framerate, false);
     entry(settings.mkw_30fps, false);
     entry(settings.mkw_60fps, false);

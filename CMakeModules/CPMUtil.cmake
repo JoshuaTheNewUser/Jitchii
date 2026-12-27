@@ -251,9 +251,15 @@ function(apply_patches patches dir)
         get_filename_component(patch_name ${patch} NAME)
         echo("-- Applying patch ${patch_name}")
         execute_process(
-            COMMAND ${PATCH_EXE} -p1
+            COMMAND ${PATCH_EXE} --batch --forward -p1
             INPUT_FILE ${patch}
-            WORKING_DIRECTORY ${dir})
+            WORKING_DIRECTORY ${dir}
+            RESULT_VARIABLE patch_result
+            OUTPUT_VARIABLE patch_output
+            ERROR_VARIABLE patch_error)
+        if (NOT patch_result EQUAL 0)
+            fatal("Failed to apply ${patch_name} to ${dir}: ${patch_output}${patch_error}")
+        endif()
     endforeach()
 endfunction()
 

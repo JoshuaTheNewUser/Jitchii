@@ -27,21 +27,25 @@ static s64 WindowsQueryPerformanceCounter() {
 }
 
 static s64 GetSystemTimeNS() {
-    static auto pf = (decltype(&GetSystemTimePreciseAsFileTime))(void*)GetProcAddress(GetModuleHandle(TEXT("Kernel32.dll")), "GetSystemTimePreciseAsFileTime"); // Windows 8+
-    if (pf) {
-        // GetSystemTimePreciseAsFileTime returns the file time in 100ns units.
-        constexpr s64 Multiplier = 100;
-        // Convert Windows epoch to Unix epoch.
-        constexpr s64 WindowsEpochToUnixEpoch = 0x19DB1DED53E8000LL;
-        FILETIME filetime;
-        pf(&filetime);
-        return Multiplier * ((s64(filetime.dwHighDateTime) << 32) + s64(filetime.dwLowDateTime) - WindowsEpochToUnixEpoch);
+    // GetSystemTimePreciseAsFileTime is only available on Windows 8+. Resolve it
+    // dynamically so the Windows 7 SDK/API baseline does not need its declaration.
+    using GetSystemTimePreciseAsFileTimeFn = VOID(WINAPI*)(LPFILETIME);
+    static const auto precise_time = reinterpret_cast<GetSystemTimePreciseAsFileTimeFn>(
+        GetProcAddress(GetModuleHandleW(L"Kernel32.dll"), "GetSystemTimePreciseAsFileTime"));
+
+    FILETIME filetime;
+    if (precise_time) {
+        precise_time(&filetime);
     } else {
-        // Only Windows XP and below error out here
-        LARGE_INTEGER ticks;
-        QueryPerformanceCounter(&ticks);
-        return ticks.QuadPart;
+        // Windows 7 fallback: lower precision, but still a real wall-clock timestamp.
+        GetSystemTimeAsFileTime(&filetime);
     }
+
+    // FILETIME is measured in 100 ns units since 1601-01-01; convert to Unix nanoseconds.
+    constexpr s64 Multiplier = 100;
+    constexpr s64 WindowsEpochToUnixEpoch = 0x19DB1DED53E8000LL;
+    const s64 ticks = (s64{filetime.dwHighDateTime} << 32) | filetime.dwLowDateTime;
+    return Multiplier * (ticks - WindowsEpochToUnixEpoch);
 }
 #endif
 

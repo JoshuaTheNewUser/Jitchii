@@ -270,7 +270,7 @@ bool RecommendedSettingsDialog::Ask(QWidget* parent) {
     buttons->addButton(tr("Not now"), QDialogButtonBox::RejectRole);
     use->setDefault(true);
     return ShowChanges(dialog, u"magic-wand", Spotlight::Color::Purple(),
-                       tr("They improve performance for most games. You can go back any time."),
+                       tr("They favor performance on integrated and entry-level GPUs by reducing internal resolution and graphics overhead. Some games may look softer. You can go back any time."),
                        Preview(),
                        tr("Games with their own value for one of these settings use the "
                           "recommended value too; other per-game settings do not change. Your "

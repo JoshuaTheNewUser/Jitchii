@@ -80,8 +80,33 @@ if (LICHII_STATIC_ROOM)
     set(fmt_FORCE_BUNDLED ON)
 endif()
 
+# Windows 7 SP1 compatibility mode. This selects the Win32 API baseline and
+# conservative frontend/audio defaults; it does not downgrade the Vulkan renderer.
+option(ENABLE_WIN7_COMPAT "Target the Windows 7 SP1 Win32 API baseline" OFF)
+if (WIN32 AND ENABLE_WIN7_COMPAT)
+    set(_LICHII_WIN7_DEFAULT_QT OFF)
+    set(_LICHII_WIN7_DEFAULT_CUBEB OFF)
+    add_compile_definitions(
+        ENABLE_WIN7_COMPAT=1
+        _WIN32_WINNT=0x0601
+        NTDDI_VERSION=0x06010000
+    )
+    # These are standard Windows 7 import libraries. Do not add OneCore or
+    # api-ms-win-core umbrella libraries: they are not Windows 7 link targets.
+    link_libraries(kernel32 user32 shell32 advapi32 bcrypt)
+    message(STATUS "Windows 7 SP1 compatibility enabled; Vulkan remains available")
+    message(STATUS "This tree currently uses SDL3 (not SDL2); the SDL2 frontend requested for Win7 is not implemented.")
+else()
+    set(_LICHII_WIN7_DEFAULT_QT ON)
+    set(_LICHII_WIN7_DEFAULT_CUBEB ON)
+endif()
+
 # qt stuff
-option(ENABLE_QT "Enable the Qt frontend" ON)
+option(ENABLE_QT "Enable the Qt frontend" ${_LICHII_WIN7_DEFAULT_QT})
+if (WIN32 AND ENABLE_WIN7_COMPAT AND ENABLE_QT)
+    message(FATAL_ERROR
+        "The Qt 6 frontend does not support Windows 7. Use -DENABLE_QT=OFF for the SDL3 CLI frontend, or port the frontend to a Windows 7-capable Qt release.")
+endif()
 option(ENABLE_QT_TRANSLATION "Enable translations for the Qt frontend" OFF)
 option(ENABLE_UPDATE_CHECKER "Enable update checker (for Qt and Android)" OFF)
 set(LICHII_BUILD_TAG "" CACHE STRING "Published build-N release tag, or nightly for the nightly channel; empty for local builds")
@@ -275,7 +300,7 @@ if(MSVC)
 endif()
 
 # TODO(crueter): Cleanup, each dep that has a bundled option should allow to choose between bundled, external, system
-option(ENABLE_CUBEB "Enables the cubeb audio backend" ON)
+option(ENABLE_CUBEB "Enables the cubeb audio backend" ${_LICHII_WIN7_DEFAULT_CUBEB})
 
 set(EXT_DEFAULT OFF)
 if (MSVC OR ANDROID)
@@ -601,8 +626,12 @@ if (APPLE)
         list(APPEND PLATFORM_LIBRARIES ${${fw}_LIBRARY})
     endforeach()
 elseif (WIN32)
-    # Target Windows 10
-    add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    # Keep the selected Windows API baseline consistent with ENABLE_WIN7_COMPAT.
+    if (ENABLE_WIN7_COMPAT)
+        add_compile_definitions(_WIN32_WINNT=0x0601 WINVER=0x0601 NTDDI_VERSION=0x06010000)
+    else()
+        add_compile_definitions(_WIN32_WINNT=0x0A00 WINVER=0x0A00)
+    endif()
     set(PLATFORM_LIBRARIES ${PLATFORM_LIBRARIES} winmm iphlpapi ws2_32 wlanapi)
     if (MINGW)
         # PSAPI is the Process Status API

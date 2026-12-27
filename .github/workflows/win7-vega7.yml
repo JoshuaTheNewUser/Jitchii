@@ -1,0 +1,95 @@
+name: Windows 7 compatibility build
+
+on:
+  push:
+    branches: [win7-vega7]
+  pull_request:
+    branches: [nx2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: Windows x64 CLI build (Win7 API baseline)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install Vulkan SDK shader tools
+        shell: pwsh
+        run: |
+          $version = "1.4.341.0"
+          $sdkRoot = "C:\VulkanSDK\$version"
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $expectedHash = "5072AC63F0B00BC8C132BC0052BAC0456F61983BD9D5DD50F614E190472DB875"
+          $actualHash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actualHash -ne $expectedHash) {
+            throw "Vulkan SDK installer SHA256 mismatch: $actualHash"
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList @(
+            "install", "--accept-licenses", "--default-answer",
+            "--confirm-command", "--root=$sdkRoot"
+          ) -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Vulkan SDK installer failed with exit code $($process.ExitCode)"
+          }
+          $glslang = Join-Path $sdkRoot "Bin\glslangValidator.exe"
+          if (-not (Test-Path $glslang)) {
+            throw "glslangValidator.exe was not installed at $glslang"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $sdkRoot "Bin")
+          Add-Content -Path $env:GITHUB_ENV -Value "VULKAN_SDK=$sdkRoot"
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DENABLE_WIN7_COMPAT=ON `
+            -DENABLE_QT=OFF `
+            -DLICHII_CMD=ON `
+            -DENABLE_CUBEB=OFF `
+            -DLICHII_USE_BUNDLED_SDL3=ON `
+            -DLICHII_USE_BUNDLED_FFMPEG=ON
+
+      - name: Verify Windows 7 dependency patches
+        shell: pwsh
+        run: |
+          $httplib = ".cache/cpm/httplib/v0.46.0/httplib.h"
+          if (-not (Test-Path $httplib)) {
+            throw "Bundled cpp-httplib header was not found after configure"
+          }
+          $source = Get-Content $httplib -Raw
+          if ($source -match "doesn't support Windows 8 or lower") {
+            throw "cpp-httplib Windows 7 compatibility patch was not applied"
+          }
+          foreach ($api in @("CreateFileW", "CreateFileMappingW", "MapViewOfFile")) {
+            if ($source -notmatch $api) {
+              throw "Expected Windows 7 fallback API $api is missing"
+            }
+          }
+
+      - name: Build CLI
+        run: cmake --build build --config Release --target lichii-cmd --parallel
+
+      - name: Audit Windows 7 imports
+        shell: pwsh
+        run: .\tools\windows\check-win7-imports.ps1 -RootPath build\bin
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: jitchii-win7-vega7-cli
+          path: build/bin/lichii-cmd.exe
+          if-no-files-found: error

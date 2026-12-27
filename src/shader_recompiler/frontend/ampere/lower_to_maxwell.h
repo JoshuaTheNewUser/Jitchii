@@ -1,4 +1,6 @@
+#if defined(__GNUC__) && !defined(_MSC_VER)
 #pragma GCC diagnostic ignored "-Wshadow"
+#endif
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Encoding reference: Mesa NAK sm70_encode.rs (MIT), Copyright 2022 Collabora, Ltd.
@@ -1314,7 +1316,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
             emit(0x38e8000000070000ULL | 254 | (u64{255} << 8) | (u64{0x7f} << 20));
             emit(0x38f0000000070000ULL | (u64{239} << 8) | (u64{0x7f} << 20));
             predicate_lut(lut, slot(insn.Bits(87, 4)), slot(insn.Bits(77, 4)), slot(insn.Bits(68, 4)), 6 - target);
-            emit(0x38e8000000070000ULL | 239 | (u64{239} << 8) | (u64{1U << (6 - target)} << 20));
+            emit(0x38e8000000070000ULL | 239 | (u64{239} << 8) | (u64{1} << (6 - target + 20)));
             emit(0x38f0000000070000ULL | (u64{254} << 8) | (u64{0x7f} << 20));
             break;
         }
@@ -2885,7 +2887,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{maxwell_type[dimension]} << 28) | (u64{mask} << 31) | (u64{insn.Bits(90, 1)} << 49) |
                  (u64{7} << 51) | (u64{level} << 55));
             if (half) {
-                store_halves(components, dest, second_dest);
+                store_halves(components, static_cast<u32>(dest), second_dest);
                 break;
             }
             for (u32 i = 0; i < components; ++i) {
@@ -2941,7 +2943,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{insn.Bits(90, 1)} << 49) | (u64{multisample} << 50) | (u64{7} << 51) |
                  (u64{level} << 55));
             if (half) {
-                store_halves(components, dest, second_dest);
+                store_halves(components, static_cast<u32>(dest), second_dest);
                 break;
             }
             for (u32 i = 0; i < components; ++i) {
@@ -3259,7 +3261,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{per_tap ? 2U : offsets ? 1U : 0U} << 54) | (u64{insn.Bits(87, 2)} << 56));
             }
             if (half) {
-                store_halves(static_cast<u32>(std::popcount(mask)), dest, second_dest);
+                store_halves(static_cast<u32>(std::popcount(mask)), static_cast<u32>(dest), second_dest);
                 break;
             }
             const u32 components = static_cast<u32>(std::popcount(mask));
