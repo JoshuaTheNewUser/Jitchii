@@ -19,7 +19,7 @@
 +  hFile_ = ::CreateFile2(wpath.c_str(), GENERIC_READ,
 +                         FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, NULL);
 +#endif
-@@ -5382,2 +5376,6 @@
+@@ -5382,2 +5381,6 @@
 -  hMapping_ =
 -      ::CreateFileMappingFromApp(hFile_, NULL, PAGE_READONLY, size_, NULL);
 +#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
@@ -28,7 +28,7 @@
 +  hMapping_ =
 +      ::CreateFileMappingFromApp(hFile_, NULL, PAGE_READONLY, size_, NULL);
 +#endif
-@@ -5397,1 +5391,5 @@
+@@ -5397,1 +5400,5 @@
 -  addr_ = ::MapViewOfFileFromApp(hMapping_, FILE_MAP_READ, 0, 0);
 +#if defined(_WIN32_WINNT) && _WIN32_WINNT < 0x0602
 +  addr_ = ::MapViewOfFile(hMapping_, FILE_MAP_READ, 0, 0, 0);
