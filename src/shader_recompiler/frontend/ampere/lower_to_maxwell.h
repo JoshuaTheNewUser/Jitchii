@@ -2885,7 +2885,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{maxwell_type[dimension]} << 28) | (u64{mask} << 31) | (u64{insn.Bits(90, 1)} << 49) |
                  (u64{7} << 51) | (u64{level} << 55));
             if (half) {
-                store_halves(components, dest, second_dest);
+                store_halves(components, static_cast<u32>(dest), second_dest);
                 break;
             }
             for (u32 i = 0; i < components; ++i) {
@@ -2941,7 +2941,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{insn.Bits(90, 1)} << 49) | (u64{multisample} << 50) | (u64{7} << 51) |
                  (u64{level} << 55));
             if (half) {
-                store_halves(components, dest, second_dest);
+                store_halves(components, static_cast<u32>(dest), second_dest);
                 break;
             }
             for (u32 i = 0; i < components; ++i) {
@@ -3259,7 +3259,7 @@ inline LoweredProgram LowerToMaxwellWith(std::span<const Instruction> code, u32 
                  (u64{per_tap ? 2U : offsets ? 1U : 0U} << 54) | (u64{insn.Bits(87, 2)} << 56));
             }
             if (half) {
-                store_halves(static_cast<u32>(std::popcount(mask)), dest, second_dest);
+                store_halves(static_cast<u32>(std::popcount(mask)), static_cast<u32>(dest), second_dest);
                 break;
             }
             const u32 components = static_cast<u32>(std::popcount(mask));
