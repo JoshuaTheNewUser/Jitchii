@@ -1,0 +1,47 @@
+name: Windows 7 compatibility build
+
+on:
+  push:
+    branches: [win7-vega7]
+  pull_request:
+    branches: [nx2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: Windows x64 CLI build (Win7 API baseline)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DENABLE_WIN7_COMPAT=ON `
+            -DENABLE_QT=OFF `
+            -DLICHII_CMD=ON `
+            -DENABLE_CUBEB=OFF `
+            -DLICHII_USE_BUNDLED_SDL3=ON `
+            -DLICHII_USE_BUNDLED_FFMPEG=ON
+
+      - name: Build CLI
+        run: cmake --build build --config Release --target lichii-cmd --parallel
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: jitchii-win7-vega7-cli
+          path: build/bin/lichii-cmd.exe
+          if-no-files-found: error

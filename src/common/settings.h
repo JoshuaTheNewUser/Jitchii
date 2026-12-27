@@ -365,7 +365,12 @@ struct Values {
     // Graphics Settings
     void UpdateRescalingInfo(u64 program_id);
     ResolutionScalingInfo resolution_info{};
-    SwitchableSetting<ResolutionSetup> resolution_setup{linkage, ResolutionSetup::Res1X,
+    SwitchableSetting<ResolutionSetup> resolution_setup{linkage,
+#ifdef ENABLE_WIN7_COMPAT
+                                                        ResolutionSetup::Res3_4X,
+#else
+                                                        ResolutionSetup::Res1X,
+#endif
                                                         "resolution_setup", Category::Renderer};
 
     SwitchableSetting<VSyncMode, true> vsync_mode{linkage,

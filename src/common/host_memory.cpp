@@ -463,7 +463,10 @@ public:
         GetFuncAddress(kernelbase_dll, "UnmapViewOfFile2", pfn_UnmapViewOfFile2);
 
         if (!pfn_CreateFileMapping2 || !pfn_VirtualAlloc2 || !pfn_MapViewOfFile3 || !pfn_UnmapViewOfFile2) {
-            LOG_CRITICAL(HW_Memory, "Failed to find functions for virtual allocs");
+            // Windows 7 does not provide the placeholder-memory APIs above. Host fastmem
+            // is optional, so fail this optimization cleanly and let the caller use its
+            // non-fastmem memory path rather than treating the OS as fatally broken.
+            LOG_WARNING(HW_Memory, "Host fastmem APIs are unavailable; continuing without host fastmem");
             return false;
         }
 
