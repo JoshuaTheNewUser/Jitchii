@@ -66,6 +66,10 @@ jobs:
       - name: Build CLI
         run: cmake --build build --config Release --target lichii-cmd --parallel
 
+      - name: Audit Windows 7 imports
+        shell: pwsh
+        run: .\tools\windows\check-win7-imports.ps1 -RootPath build\bin
+
       - name: Upload Windows binary
         uses: actions/upload-artifact@v4
         with:
